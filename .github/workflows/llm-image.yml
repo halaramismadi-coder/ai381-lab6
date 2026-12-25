@@ -25,16 +25,19 @@ jobs:
           PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $image = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower())-llm:$($env:GITHUB_SHA.Substring(0,7))"
-          $env:DOCKER_CONFIG = "$env:RUNNER_TEMP/registry"
-          New-Item -ItemType Directory -Force $env:DOCKER_CONFIG | Out-Null
+          docker build -f llm/Dockerfile -t $image llm
+          if ($LASTEXITCODE) { throw "Build failed" }
+          $env:DOCKER_CONFIG = "$env:RUNNER_TEMP/registry-$env:GITHUB_RUN_ID"
+          New-Item -ItemType Directory $env:DOCKER_CONFIG | Out-Null
+          $config = Join-Path $env:DOCKER_CONFIG config.json
           try {
-            $env:PACKAGE_TOKEN | docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin
-            if ($LASTEXITCODE) { throw "Login failed" }
-            docker build -f llm/Dockerfile -t $image llm
-            if ($LASTEXITCODE) { throw "Build failed" }
+            $pair = "$($env:GITHUB_ACTOR):$($env:PACKAGE_TOKEN.Trim())"
+            $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pair))
+            Write-Output "::add-mask::$auth"
+            @{auths=@{'ghcr.io'=@{auth=$auth}}} | ConvertTo-Json -Depth 4 | Set-Content -Encoding ascii $config
             docker push $image
             if ($LASTEXITCODE) { throw "Push failed" }
             $image | Out-File -Encoding utf8 -Append $env:GITHUB_STEP_SUMMARY
           } finally {
-            docker logout ghcr.io
+            if (Test-Path $config) { Remove-Item -LiteralPath $config }
           }
