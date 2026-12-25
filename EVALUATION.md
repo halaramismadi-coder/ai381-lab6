@@ -1,5 +1,23 @@
 # Golden set evaluation
 
+## GitHub Actions results
+
+| PR run | Evaluated | Floor | Exact | Judge | Result |
+|---|---:|---:|---:|---:|---|
+| [Implementation](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51835284385) | 18 | .83 | 1 | 1 | Passed |
+| [Threshold only](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51838755236) | 18 | .99 | 1 | 1 | Passed |
+| [Extended demo](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51839428021) | 24 | .99 | .9583 | .9583 | Failed, exit 1 |
+
+All three used qwen2.5:3b. The strict floor alone could not reject a perfect score. [PR 2](https://github.com/halaramismadi-coder/ai381-lab6/pull/2) added six new questions about support escalation, outage compensation, price differences, contract discounts, coverage exceptions and CRM logging. An intermediate unit test still expected 20 rows. The demo now validates 26 with the two tool rows excluded from CI. Original questions, keys, model and scoring were unchanged.
+
+Only q25 missed. The customer moved outside coverage, so [policy](llm/docs/04_cancellation.md) waives the fee even on a two-year contract. The model invented a fee of 21.5 JOD. English exact was 18/19 and Arabic 5/5. The score would clear .83. The final log explicitly reports failure below .99. The demo was closed without merging. Private per-case files use ci-<run ID>-1.json.
+
+## Judge audit
+
+The [scorer](llm/eval/run_eval.py) converts a parsed SCORE using (score - 1) / 4. Raw 1, 2, 3, 4 and 5 map to 0, .25, .50, .75 and 1 respectively. A missing match returns zero. The parser searches for the first matching digit after SCORE and does not validate the entire response. A controlled parser test verified all five values and a missing marker (private judge-scale.txt).
+
+Recounting final/judged.json gave 20 distinct IDs and twenty normalized ones. The mean of 1.00 therefore corresponds to a parsed 5 on every case. The report stores no raw judge replies. The rubric checks correctness, completeness, brevity and language. The same model grades its own output against short expected snippets. Shared errors, substring matches and an unverified citation can escape both checks. The independent churn trace shows why tool arguments and sources deserve a manual check. Neither scoring code nor saved answers were changed for this audit.
+
 ## Final results
 
 The final CPU agent used qwen2.5:1.5b with the real Minikube churn service. Both default-threshold runs exited 0. The revised prompt answered the Arabic DSL question with 15 dinars. Both tool cases included the measured probabilities 0.827 and 0.022. Each of q01–q20 passed exact matching in both runs and scored 1.00 in the judged run.
@@ -68,4 +86,4 @@ The CI workflow uses runner-local qwen2.5:3b with no Azure secret and skips tool
 
 The first strict run scored 16/18, so MIN_QUALITY=.83 permits one extra miss (15/18). A drop to 14/18 fails. Both metrics must clear the floor. The normal retest failed at 14/18. A plan question incorrectly triggered the churn tool. Restricting tool availability and asking for a citation then yielded some filename-only answers. The final document prompt requests a direct answer, with retrieved filenames in the structured sources field. Tool requests are checked separately. The heuristic requires a number and a prediction keyword and may miss paraphrases or route a policy query incorrectly.
 
-The earlier failing logs explicitly say FAILED: quality below the threshold. The final 3B run passed both thresholds, including .99. There is no failing final-revision PR. Do not claim that raising a threshold necessarily fails a perfect score. Results varied even at temperature zero. CI has a 45-minute job cap to allow setup in addition to the roughly 35-minute cold local run.
+The earlier failing logs explicitly say FAILED: quality below the threshold. The final 3B run passed both thresholds, including .99. See the separate extended PR above. Do not claim that raising a threshold necessarily fails a perfect score. Results varied even at temperature zero. CI has a 90-minute job cap to allow setup in addition to the roughly 35-minute cold local run.
