@@ -15,7 +15,7 @@ jobs:
     if: github.actor == github.repository_owner && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
     defaults:
       run:
-        shell: powershell
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File {0}
     runs-on: [self-hosted, Windows, ai381six]
     env:
       LLM_MODEL: qwen2.5:3b
@@ -29,10 +29,11 @@ jobs:
       - name: Verify local model and run tests
         run: |
           $python = (Resolve-Path "$env:RUNNER_WORKSPACE/../../../AI381_Lab6_Starter/.venv/Scripts/python.exe").Path
-          "LAB_PYTHON=$python" >> $env:GITHUB_ENV
+          "LAB_PYTHON=$python" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
           $models = Invoke-RestMethod http://localhost:8001/v1/models
           if ($models.data.id -notcontains $env:LLM_MODEL) { throw "Missing model" }
           & $python -m pytest llm/tests -q
+          exit $LASTEXITCODE
       - name: Evaluate on the golden set
         env:
           PYTHONIOENCODING: utf-8

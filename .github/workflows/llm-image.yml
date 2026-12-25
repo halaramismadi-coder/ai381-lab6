@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build and push model image
-        shell: powershell
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File {0}
         env:
           PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -34,7 +34,7 @@ jobs:
             if ($LASTEXITCODE) { throw "Build failed" }
             docker push $image
             if ($LASTEXITCODE) { throw "Push failed" }
-            $image >> $env:GITHUB_STEP_SUMMARY
+            $image | Out-File -Encoding utf8 -Append $env:GITHUB_STEP_SUMMARY
           } finally {
             docker logout ghcr.io
           }
