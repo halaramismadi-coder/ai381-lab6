@@ -1,0 +1,40 @@
+# Lab 6, Part 2 Option B (local): build the LLM image (Ollama with qwen2.5:3b baked in) and push it to GHCR.
+# No cloud account needed. You then run this exact image on your laptop with the same size as the
+# cloud option (2 vCPU, 4 GiB) and benchmark it. Using Azure (Option A)? Use llm-deploy.yml instead.
+name: llm-image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, ai381six]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and push model image
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File {0}
+        env:
+          PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $image = "ghcr.io/$($env:GITHUB_REPOSITORY.ToLower())-llm:$($env:GITHUB_SHA.Substring(0,7))"
+          $env:DOCKER_CONFIG = "$env:RUNNER_TEMP/registry"
+          New-Item -ItemType Directory -Force $env:DOCKER_CONFIG | Out-Null
+          try {
+            $env:PACKAGE_TOKEN | docker login ghcr.io -u $env:GITHUB_ACTOR --password-stdin
+            if ($LASTEXITCODE) { throw "Login failed" }
+            docker build -f llm/Dockerfile -t $image llm
+            if ($LASTEXITCODE) { throw "Build failed" }
+            docker push $image
+            if ($LASTEXITCODE) { throw "Push failed" }
+            $image | Out-File -Encoding utf8 -Append $env:GITHUB_STEP_SUMMARY
+          } finally {
+            docker logout ghcr.io
+          }
