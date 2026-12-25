@@ -21,7 +21,7 @@ jobs:
       LLM_MODEL: qwen2.5:3b
       # Local 3B CI subset scored 16/18 on both metrics. Allow one additional miss
       # (15/18 passes, 14/18 fails) and apply the same floor to the judge.
-      MIN_QUALITY: "0.83"
+      MIN_QUALITY: "0.99"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
