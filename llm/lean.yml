@@ -1,0 +1,6 @@
+# Memory-constrained agent sessions only. Keep the benchmark stack unchanged.
+services:
+  ollama:
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "1536"

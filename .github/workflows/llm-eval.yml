@@ -1,0 +1,46 @@
+name: llm-eval
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["llm/**", ".github/workflows/llm-eval.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    timeout-minutes: 90
+    if: github.actor == github.repository_owner && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    defaults:
+      run:
+        shell: powershell
+    runs-on: [self-hosted, Windows, ai381six]
+    env:
+      LLM_MODEL: qwen2.5:3b
+      # Local 3B CI subset scored 16/18 on both metrics. Allow one additional miss
+      # (15/18 passes, 14/18 fails) and apply the same floor to the judge.
+      MIN_QUALITY: "0.83"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify local model and run tests
+        run: |
+          $python = (Resolve-Path "$env:RUNNER_WORKSPACE/../../../AI381_Lab6_Starter/.venv/Scripts/python.exe").Path
+          "LAB_PYTHON=$python" >> $env:GITHUB_ENV
+          $models = Invoke-RestMethod http://localhost:8001/v1/models
+          if ($models.data.id -notcontains $env:LLM_MODEL) { throw "Missing model" }
+          & $python -m pytest llm/tests -q
+      - name: Evaluate on the golden set
+        env:
+          PYTHONIOENCODING: utf-8
+          LLM_BASE_URL: http://localhost:8001/v1
+        run: |
+          & $env:LAB_PYTHON -u -m llm.eval.run_eval --types rag,refusal --threshold $env:MIN_QUALITY
+          $result = $LASTEXITCODE
+          if (Test-Path reports/llm_eval.json) {
+            Copy-Item reports/llm_eval.json "$env:RUNNER_WORKSPACE/../../../evidence/ci-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.json"
+          }
+          exit $result
