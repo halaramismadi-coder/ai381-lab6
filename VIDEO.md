@@ -31,12 +31,12 @@ Explain the Ollama CPU fallback, 4.8 GiB Docker limit and the two-slot benchmark
 
 ~~~powershell
 Get-Content .github/workflows/llm-image.yml
-Get-Content "$e/8003.json" -Tail 5
-Get-Content "$e/bench8003.txt"
+Get-Content "$e/published/8003.json" -Tail 5
+Get-Content "$e/published/bench8003.txt"
 Get-Content COST.md -Tail 15
 ~~~
 
-Show the provisional build and lack of a public endpoint. Only show a GHCR run if later verified. Contrast readiness at 9.04 s with first complete answer at 252.20 s. Explain the assumed hourly rate and why 4.5 tokens/s gives roughly $13 per million.
+Show the [successful image run](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51839369879) and match the digest to published/identity.txt. Explain that Option B runs locally without a public Azure endpoint. Model listing took 23.10 s and the first full answer 234.56 s. Compare $27.62 with $17.58 per million at the assumed $0.216/hour and explain the longer queue.
 
 ## 3 · 2:10–3:35 · Tool and tracing
 
@@ -52,12 +52,12 @@ Explain the failed forward, explicit retry and later warm retry of the original 
 
 ~~~powershell
 Get-Content "$e/final-eval.log"
-Get-Content EVALUATION.md -Tail 16
-Get-Content "$e/strict.log" | Select-String 'exact_match|threshold|FAILED: quality'
+Get-Content EVALUATION.md -Encoding utf8 -First 18
+gh run view 51839428021 --log-failed | Select-String 'exact_match|threshold|FAILED: quality'
 Get-Content .github/workflows/llm-eval.yml | Select-String 'MIN_QUALITY|--types|LLM_MODEL'
 ~~~
 
-Compare the two languages and one concrete error. Explain the substring rule and the same-model judge. Show the original local quality failure and the final 3B pass at both thresholds. Show verified PR checks if available. Label local runs as local and identify any missing PR evidence.
+Open the [pass](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51835284385) and [quality failure](https://github.com/halaramismadi-coder/ai381-lab6/actions/runs/51839428021). Explain why .99 still passed on 18 cases. Six more questions exposed the coverage exception in q25. Show 23/24 below .99 and the unmerged PR. Explain that 1.00 means parsed 5/5 and why self-grading can miss mistakes.
 
 ## 5 · 4:35–5:40 · Refusals and monitoring
 
